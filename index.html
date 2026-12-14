@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بازی معادله درجه دوم — روش تجزیه</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: Tahoma, 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    display: flex; justify-content: center; align-items: flex-start;
+    padding: 12px; direction: rtl;
+  }
+  .app {
+    background: #fff; border-radius: 24px; padding: 20px;
+    max-width: 420px; width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    margin: 8px 0;
+  }
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 14px; color: #666; margin-bottom: 10px;
+  }
+  .score { font-weight: 600; color: #6366f1; }
+  .progress-bar {
+    height: 6px; background: #e5e7eb; border-radius: 3px;
+    overflow: hidden; margin-bottom: 16px;
+  }
+  .progress-fill {
+    height: 100%; background: #6366f1;
+    transition: width 0.4s ease;
+  }
+  .equation {
+    font-size: 26px; font-weight: 700; text-align: center;
+    padding: 16px; background: #f9fafb; border-radius: 16px;
+    margin-bottom: 16px; direction: ltr; letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  .step-title {
+    font-size: 16px; font-weight: 600; color: #1f2937;
+    margin-bottom: 10px; text-align: center;
+  }
+  .step-hint {
+    font-size: 13px; color: #6b7280; text-align: center;
+    margin-bottom: 12px; line-height: 1.7;
+  }
+  .explain-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    color: #334155;
+    line-height: 1.9;
+    text-align: right;
+  }
+  .math-line {
+    direction: ltr;
+    font-family: 'Courier New', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    color: #1e1b4b;
+    margin: 8px 0;
+    white-space: nowrap;
+    overflow-x: auto;
+    padding: 0 2px;
+  }
+  .factor-template {
+    direction: ltr;
+    font-family: 'Courier New', monospace;
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    margin: 14px 0 10px;
+    color: #1e1b4b;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .factor-template span { font-size: 22px; font-weight: 700; }
+  .factor-square {
+    width: 44px; height: 34px;
+    border: 2px solid #6366f1;
+    background: #eef2ff;
+    border-radius: 8px;
+    font-size: 18px; font-weight: 700;
+    text-align: center; direction: ltr;
+    color: #1e1b4b;
+    font-family: 'Courier New', monospace;
+    outline: none; cursor: pointer;
+    padding: 0 2px;
+    transition: border-color 1.4s ease, background-color 1.4s ease, box-shadow 1.4s ease;
+  }
+  .factor-square.active-input {
+    border-color: #4f46e5; background: #e0e7ff;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.22);
+  }
+  .factor-square.correct { border-color: #10b981; background: #ecfdf5; }
+  .factor-square.wrong { border-color: #ef4444; background: #fef2f2; }
+  .factor-square.square-faded {
+    border-color: transparent; background-color: transparent; box-shadow: none;
+  }
+  @media (max-width: 380px) {
+    .factor-template { font-size: 20px; gap: 2px; }
+    .factor-template span { font-size: 20px; }
+    .factor-square { width: 40px; height: 32px; font-size: 16px; }
+    .math-line { font-size: 14px; }
+  }
+
+  .sub-equations { margin: 14px 0; display: flex; flex-direction: column; gap: 12px; }
+  .sub-row {
+    direction: ltr;
+    display: flex; align-items: center; justify-content: center;
+    gap: 8px; padding: 10px 12px;
+    border-radius: 14px; background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    transition: opacity 0.3s, background 0.3s, border-color 0.3s;
+  }
+  .sub-row.locked { opacity: 0.35; pointer-events: none; }
+  .sub-row.done { background: #ecfdf5; border-color: #a7f3d0; }
+  .sub-eq {
+    font-size: 19px; font-weight: 700; color: #1f2937;
+    text-align: left;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .arrow {
+    font-size: 19px; font-weight: 700; color: #6366f1;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .x-label {
+    font-size: 19px; font-weight: 700; color: #1f2937;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .solve-input {
+    width: 84px; padding: 10px;
+    font-size: 20px; font-weight: 700;
+    text-align: center; border: 2px solid #e5e7eb;
+    border-radius: 12px; direction: ltr;
+    font-family: inherit; outline: none; background: #fff;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    flex-shrink: 0;
+  }
+  .solve-input.active-input {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.18);
+    background: #f5f7ff;
+  }
+  .solve-input.correct { border-color: #10b981; background: #ecfdf5; }
+  .solve-input.wrong { border-color: #ef4444; background: #fef2f2; }
+  .solve-input:disabled { opacity: 0.85; }
+
+  .final-box, .reorder-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .final-prompt {
+    font-size: 14px;
+    color: #334155;
+    text-align: center;
+    line-height: 1.8;
+    margin-bottom: 14px;
+    font-weight: 600;
+  }
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    direction: ltr;
+    margin-bottom: 12px;
+  }
+  .option-btn {
+    width: 100%;
+    padding: 12px;
+    font-size: 18px;
+    font-weight: 700;
+    font-family: 'Courier New', monospace;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+    color: #1e1b4b;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, transform 0.1s;
+  }
+  .option-btn:active { transform: scale(0.98); }
+  .option-btn.correct { border-color: #10b981; background: #ecfdf5; color: #065f46; }
+  .option-btn.wrong { border-color: #ef4444; background: #fef2f2; color: #991b1b; }
+
+  .keypad {
+    direction: ltr;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .key {
+    padding: 14px 0; font-size: 20px; font-weight: 700;
+    border: none; border-radius: 12px;
+    background: #f3f4f6; color: #1f2937;
+    cursor: pointer; font-family: inherit;
+    transition: transform 0.08s, background 0.15s;
+    user-select: none;
+  }
+  .key:active { transform: scale(0.95); background: #e5e7eb; }
+  .key-sign { background: #eef2ff; color: #4f46e5; font-size: 18px; }
+  .key-frac { background: #e0f2fe; color: #0369a1; font-size: 18px; }
+  .key-back { background: #fee2e2; color: #b91c1c; font-size: 18px; grid-column: span 3; }
+
+  .btn {
+    width: 100%; padding: 13px; font-size: 16px; font-weight: 600;
+    border: none; border-radius: 12px; cursor: pointer;
+    font-family: inherit; transition: transform 0.1s, background 0.2s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: #6366f1; color: #fff; }
+  .btn-success { background: #10b981; color: #fff; }
+  .btn-secondary { background: #f3f4f6; color: #374151; margin-top: 8px; }
+  .feedback {
+    padding: 10px; border-radius: 12px; font-size: 13px;
+    margin-bottom: 10px; text-align: center; line-height: 1.7;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.success { background: #ecfdf5; color: #065f46; }
+  .feedback.error { background: #fef2f2; color: #991b1b; }
+  .feedback.hint { background: #fef3c7; color: #92400e; }
+  .factored {
+    font-size: 22px; font-weight: 600; text-align: center;
+    padding: 14px; background: #eef2ff; border-radius: 12px;
+    margin-bottom: 12px; direction: ltr;
+    animation: fadeIn 0.4s ease;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div id="progress-text">سوال ۱ از ۲۰</div>
+    <div class="score" id="score-text">امتیاز: ۰</div>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progress-fill"></div>
+  </div>
+
+  <div class="equation" id="equation"></div>
+
+  <!-- مرحله مرتب‌سازی (فقط مثال‌های ۷، ۱۰، ۱۷، ۲۰) -->
+  <div id="reorder-mode" class="hidden">
+    <div class="reorder-box">
+      <div class="step-title">🧹 مرحله ۰: مرتب کردن معادله</div>
+      <div class="final-prompt">
+        ابتدا همه جمله‌ها را به سمت چپ بیاورید تا معادله مرتب شود.
+        (هر جمله‌ای که از یک طرف تساوی به طرف دیگر می‌رود، علامتش عوض می‌شود.)
+        کدام گزینه معادله مرتب‌شده است؟
+      </div>
+      <div id="reorder-options" class="options"></div>
+      <div class="feedback" id="feedback-reorder"></div>
+    </div>
+  </div>
+
+  <!-- حالت عادی: مرحله ۱ (تجزیه) -->
+  <div id="step1" class="hidden">
+    <div class="step-title" id="step1-title">📐 مرحله ۱: تجزیه با اتحاد جمله مشترک</div>
+    <div class="explain-box">
+      <div id="explain-text"></div>
+      <div class="factor-template" id="factor-template">
+        <span id="tpl-prefix">(x</span>
+        <input type="text" id="factor-input-1" class="factor-square" readonly inputmode="none">
+        <span id="tpl-middle">)(x</span>
+        <input type="text" id="factor-input-2" class="factor-square" readonly inputmode="none">
+        <span id="tpl-right">) = 0</span>
+      </div>
+      <div id="step1-prompt" style="text-align:center; font-weight:600; color:#4f46e5; margin-top:8px;"></div>
+    </div>
+    <div class="feedback" id="feedback1"></div>
+    <button class="btn btn-primary" id="check1">بررسی</button>
+    <button class="btn btn-secondary" id="hint1">راهنما</button>
+  </div>
+
+  <!-- حالت فقط جواب‌های نهایی (مثال‌های ۸ تا ۱۰ و ۱۸ تا ۲۰) -->
+  <div id="final-mode" class="hidden">
+    <div class="final-box">
+      <div class="step-title">✏️ جواب‌های نهایی معادله</div>
+      <div class="final-prompt">
+        جواب‌های معادله را پیدا کن و در کادرهای زیر بنویس. (ترتیب مهم نیست)
+      </div>
+      <div class="sub-equations">
+        <div class="sub-row">
+          <span class="x-label">x =</span>
+          <input type="text" id="final-root-1" class="solve-input" readonly inputmode="none">
+        </div>
+        <div class="sub-row">
+          <span class="x-label">x =</span>
+          <input type="text" id="final-root-2" class="solve-input" readonly inputmode="none">
+        </div>
+      </div>
+      <div class="feedback" id="feedback-final"></div>
+      <button class="btn btn-primary" id="check-final">بررسی</button>
+    </div>
+  </div>
+
+  <!-- حالت عادی: مرحله ۲ (حل به نوبت) -->
+  <div id="step2" class="hidden">
+    <div class="step-title" id="step2-title">✏️ مرحله ۲: حل معادله</div>
+    <div class="factored" id="factored"></div>
+    <div class="step-hint" id="step2-hint">
+      محتویات هر پرانتز را مساوی صفر قرار می‌دهیم و جواب هر کدام را به نوبت پیدا کنید:
+    </div>
+    <div class="sub-equations">
+      <div class="sub-row" id="row-1">
+        <span class="sub-eq" id="eq-1"></span>
+        <span class="arrow">⇒</span>
+        <span class="x-label">x =</span>
+        <input type="text" id="solve-input-1" class="solve-input" readonly inputmode="none">
+      </div>
+      <div class="sub-row locked" id="row-2">
+        <span class="sub-eq" id="eq-2"></span>
+        <span class="arrow">⇒</span>
+        <span class="x-label">x =</span>
+        <input type="text" id="solve-input-2" class="solve-input" readonly inputmode="none">
+      </div>
+    </div>
+    <div class="feedback" id="feedback2"></div>
+    <button class="btn btn-primary" id="check2">بررسی</button>
+    <button class="btn btn-secondary" id="hint2">راهنما</button>
+  </div>
+
+  <!-- کیبورد داخلی -->
+  <div class="keypad hidden" id="keypad">
+    <button class="key" data-val="7">7</button>
+    <button class="key" data-val="8">8</button>
+    <button class="key" data-val="9">9</button>
+    <button class="key" data-val="4">4</button>
+    <button class="key" data-val="5">5</button>
+    <button class="key" data-val="6">6</button>
+    <button class="key" data-val="1">1</button>
+    <button class="key" data-val="2">2</button>
+    <button class="key" data-val="3">3</button>
+    <button class="key key-sign" id="key-sign">±</button>
+    <button class="key" data-val="0">0</button>
+    <button class="key key-frac" id="key-frac">/</button>
+    <button class="key key-back" id="key-back">⌫ پاک کردن</button>
+  </div>
+
+  <button class="btn btn-success hidden" id="next-btn" style="margin-top:8px;">
+    سوال بعدی ←
+  </button>
+</div>
+
+<script>
+const problems = [
+  // 1-5: a=1 با توضیح
+  { a:1, b:5,   c:6,   m:2,   n:3,   explained:true,  finalOnly:false },
+  { a:1, b:-5,  c:6,   m:-2,  n:-3,  explained:true,  finalOnly:false },
+  { a:1, b:1,   c:-6,  m:3,   n:-2,  explained:true,  finalOnly:false },
+  { a:1, b:-1,  c:-12, m:-4,  n:3,   explained:true,  finalOnly:false },
+  { a:1, b:7,   c:12,  m:3,   n:4,   explained:true,  finalOnly:false },
+
+  // 6-7: a=1 بدون توضیح (مربع‌های آماده) — مثال ۷ نامرتب
+  { a:1, b:-2,  c:-15, m:-5,  n:3,   explained:false, finalOnly:false },
+  { a:1, b:2,   c:-24, m:6,   n:-4,  explained:false, finalOnly:false,
+    unordered:true, original:'x² + 2x = 24' },
+
+  // 8-10: a=1 فقط جواب نهایی — مثال ۱۰ نامرتب
+  { a:1, b:-7,  c:10,  m:-5,  n:-2,  explained:false, finalOnly:true  },
+  { a:1, b:3,   c:-10, m:5,   n:-2,  explained:false, finalOnly:true  },
+  { a:1, b:-4,  c:-12, m:-6,  n:2,   explained:false, finalOnly:true,
+    unordered:true, original:'x² = 4x + 12' },
+
+  // 11-15: a≠1 با توضیح کامل (روش ضرب در a + جمله مشترک مثبت)
+  { a:2,  b:7,   c:3,  m:1,   n:6,   explained:true,  finalOnly:false },
+  { a:5,  b:11,  c:2,  m:1,   n:10,  explained:true,  finalOnly:false },
+  { a:-1, b:4,   c:-3, m:-1,  n:-3,  explained:true,  finalOnly:false },
+  { a:4,  b:8,   c:3,  m:2,   n:6,   explained:true,  finalOnly:false },
+  { a:5,  b:-13, c:6,  m:-10, n:-3,  explained:true,  finalOnly:false },
+
+  // 16-17: a≠1 بدون توضیح (مربع‌های آماده) — مثال ۱۷ نامرتب
+  { a:-4, b:7,   c:-3, m:-3,  n:-4,  explained:false, finalOnly:false },
+  { a:5,  b:-7,  c:-6, m:-10, n:3,   explained:false, finalOnly:false,
+    unordered:true, original:'5x² = 7x + 6' },
+
+  // 18-20: a≠1 فقط جواب نهایی — مثال ۲۰ نامرتب
+  { a:3,  b:-5,  c:2,  m:-2,  n:-3,  explained:false, finalOnly:true  },
+  { a:5,  b:6,   c:1,  m:1,   n:5,   explained:false, finalOnly:true  },
+  { a:-4, b:5,   c:-1, m:-1,  n:-4,  explained:false, finalOnly:true,
+    unordered:true, original:'-4x² + 5x = 1' },
+];
+
+let currentIndex = 0;
+let score = 0;
+let step1Locked = false;
+let activeInput = null;
+let factorValues = [null, null];
+let solveStage = 0;
+let expectedRoots = [0, 0];
+let rootDisplay = ['', ''];
+let reorderSolved = false;
+const solvedHistory = [];
+
+const persianDigits = '۰۱۲۳۴۵۶۷۸۹';
+const persianMap = {'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'};
+const arabicMap  = {'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
+
+function toPersian(num) {
+  return String(num).replace(/\d/g, d => persianDigits[d]);
+}
+
+function normalizeExpr(str) {
+  return String(str || '')
+    .trim()
+    .replace(/[۰-۹]/g, d => persianMap[d])
+    .replace(/[٠-٩]/g, d => arabicMap[d])
+    .replace(/[−–—]/g, '-')
+    .replace(/\s+/g, '');
+}
+
+function parseNumber(str) {
+  if (!str) return NaN;
+  let s = normalizeExpr(str);
+  if (s.startsWith('+')) s = s.slice(1);
+
+  if (s.includes('/')) {
+    const parts = s.split('/');
+    if (parts.length !== 2) return NaN;
+    const num = Number(parts[0]);
+    const den = Number(parts[1]);
+    if (!isFinite(num) || !isFinite(den) || den === 0) return NaN;
+    return num / den;
+  }
+  return Number(s);
+}
+
+function approx(a, b) {
+  return Math.abs(a - b) < 1e-9;
+}
+
+function gcd(a, b) {
+  a = Math.abs(a); b = Math.abs(b);
+  while (b) { const t = b; b = a % b; a = t; }
+  return a || 1;
+}
+
+function formatFraction(num, den) {
+  if (den === 0) return '?';
+  if (den < 0) { num = -num; den = -den; }
+  const g = gcd(num, den);
+  num /= g; den /= g;
+  if (den === 1) return String(num);
+  return `${num}/${den}`;
+}
+
+function getCommonCoeff(a) {
+  return Math.abs(a);
+}
+
+function formatCommonTerm(a) {
+  const A = Math.abs(a);
+  return A === 1 ? 'x' : `${A}x`;
+}
+
+function formatEquationParts(a, b, c) {
+  let s = a === 1 ? 'x²' : a === -1 ? '-x²' : `${a}x²`;
+  if (b > 0) s += (b === 1) ? ' + x' : ` + ${b}x`;
+  else if (b < 0) s += (b === -1) ? ' - x' : ` - ${Math.abs(b)}x`;
+  if (c > 0) s += ` + ${c}`;
+  else if (c < 0) s += ` - ${Math.abs(c)}`;
+  return s + ' = 0';
+}
+
+function formatEquation(p) {
+  return formatEquationParts(p.a, p.b, p.c);
+}
+
+function wrapNeg(v) {
+  return v < 0 ? `(${v})` : `${v}`;
+}
+
+function formatMultiplyLine(p) {
+  const a = p.a;
+  const firstMult = `${a}`;
+  const otherMult = a < 0 ? `(${a})` : `${a}`;
+  const ax2 = p.a === 1 ? 'x²' : p.a === -1 ? '-x²' : `${p.a}x²`;
+  const bx = p.b === 1 ? 'x' : p.b === -1 ? '-x' : `${p.b}x`;
+  const cStr = p.c < 0 ? `(${p.c})` : `${p.c}`;
+  return `${firstMult}(${ax2}) + ${otherMult}(${bx}) + ${otherMult}(${cStr}) = ${otherMult}(0)`;
+}
+
+function formatRewriteLine(p) {
+  const A = Math.abs(p.a);
+  const ax = formatCommonTerm(p.a);
+  const midCoeff = p.a > 0 ? p.b : -p.b;
+  const ac = p.a * p.c;
+
+  const axSq = A === 1 ? 'x²' : `(${ax})²`;
+  const axTerm = A === 1 ? 'x' : `(${ax})`;
+
+  let s = axSq;
+  if (midCoeff > 0) s += ` + ${midCoeff}${axTerm}`;
+  else if (midCoeff < 0) s += ` - ${Math.abs(midCoeff)}${axTerm}`;
+
+  if (ac > 0) s += ` + ${ac}`;
+  else if (ac < 0) s += ` - ${Math.abs(ac)}`;
+  return s + ' = 0';
+}
+
+function formatFactorForA(p, v) {
+  const ax = formatCommonTerm(p.a);
+  if (v > 0) return `(${ax} + ${v})`;
+  if (v < 0) return `(${ax} - ${Math.abs(v)})`;
+  return `(${ax})`;
+}
+
+function formatEquationForFactorValue(a, v) {
+  const ax = formatCommonTerm(a);
+  let s = ax;
+  if (v > 0) s += ` + ${v}`;
+  else if (v < 0) s += ` - ${Math.abs(v)}`;
+  return s + ' = 0';
+}
+
+function getFactoredBase(p, v1, v2) {
+  return `${formatFactorForA(p, v1)}${formatFactorForA(p, v2)} = 0`;
+}
+
+function showFeedback(el, type, html) {
+  el.className = 'feedback show ' + type;
+  el.innerHTML = html;
+}
+
+function clearFeedback(el) {
+  el.className = 'feedback';
+  el.innerHTML = '';
+}
+
+function setActiveInput(el) {
+  if (!el || el.disabled) return;
+  document.querySelectorAll('.active-input').forEach(x => x.classList.remove('active-input'));
+  activeInput = el;
+  activeInput.classList.add('active-input');
+}
+
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ---------- مرحله مرتب‌سازی ----------
+function renderReorder(p) {
+  reorderSolved = false;
+  const correct = formatEquation(p);
+  const d1 = formatEquationParts(p.a, p.b, -p.c);
+  const d2 = formatEquationParts(p.a, -p.b, p.c);
+
+  const opts = shuffleArray([correct, d1, d2]);
+  const container = document.getElementById('reorder-options');
+  container.innerHTML = '';
+  clearFeedback(document.getElementById('feedback-reorder'));
+
+  opts.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+
+    btn.addEventListener('click', () => {
+      if (reorderSolved) return;
+
+      if (opt === correct) {
+        reorderSolved = true;
+        btn.classList.add('correct');
+        container.querySelectorAll('button').forEach(b => b.disabled = true);
+        showFeedback(document.getElementById('feedback-reorder'), 'success',
+          '✅ آفرین! معادله مرتب شد.');
+
+        document.getElementById('equation').textContent = correct;
+        const token = currentIndex;
+        setTimeout(() => {
+          if (currentIndex === token) startSolvingUI(problems[currentIndex]);
+        }, 900);
+      } else {
+        btn.classList.add('wrong');
+        showFeedback(document.getElementById('feedback-reorder'), 'error',
+          '❌ دوباره تلاش کنید. وقتی جمله‌ای را از یک طرف تساوی به طرف دیگر می‌برید، علامتش عوض می‌شود.');
+        setTimeout(() => btn.classList.remove('wrong'), 800);
+      }
+    });
+
+    container.appendChild(btn);
+  });
+}
+
+// ---------- شروع حل پس از (در صورت نیاز) مرتب‌سازی ----------
+function startSolvingUI(p) {
+  document.getElementById('reorder-mode').classList.add('hidden');
+
+  if (p.finalOnly) {
+    document.getElementById('final-mode').classList.remove('hidden');
+    document.getElementById('keypad').classList.remove('hidden');
+
+    const A = getCommonCoeff(p.a);
+    expectedRoots = [-p.m / A, -p.n / A];
+    rootDisplay = [
+      `x = ${formatFraction(-p.m, A)}`,
+      `x = ${formatFraction(-p.n, A)}`
+    ];
+
+    const r1 = document.getElementById('final-root-1');
+    const r2 = document.getElementById('final-root-2');
+    r1.value = ''; r2.value = '';
+    r1.className = 'solve-input';
+    r2.className = 'solve-input';
+    r1.disabled = false; r2.disabled = false;
+
+    document.getElementById('check-final').disabled = false;
+    clearFeedback(document.getElementById('feedback-final'));
+
+    activeInput = null;
+    setActiveInput(r1);
+    return;
+  }
+
+  // حالت عادی: نمایش مرحله ۱
+  document.getElementById('step1').classList.remove('hidden');
+  document.getElementById('keypad').classList.remove('hidden');
+
+  const f1 = document.getElementById('factor-input-1');
+  const f2 = document.getElementById('factor-input-2');
+  f1.value = ''; f2.value = '';
+  f1.className = 'factor-square';
+  f2.className = 'factor-square';
+  f1.disabled = false; f2.disabled = false;
+  document.getElementById('check1').disabled = false;
+  document.getElementById('hint1').disabled = false;
+  clearFeedback(document.getElementById('feedback1'));
+
+  const common = formatCommonTerm(p.a);
+  document.getElementById('tpl-prefix').textContent = `(${common}`;
+  document.getElementById('tpl-middle').textContent = `)(${common}`;
+  document.getElementById('tpl-right').textContent = ') = 0';
+
+  const explained = p.explained;
+
+  document.getElementById('step1-title').textContent =
+    p.a === 1
+      ? '📐 مرحله ۱: تجزیه با اتحاد جمله مشترک'
+      : '📐 مرحله ۱: تجزیه با ضرب در a';
+  document.getElementById('step1-title').classList.toggle('hidden', !explained);
+  document.getElementById('step2-title').classList.toggle('hidden', !explained);
+  document.getElementById('hint1').classList.toggle('hidden', !explained);
+  document.getElementById('hint2').classList.toggle('hidden', !explained);
+
+  const showStep2Hint = (p.a === 1 && explained);
+  document.getElementById('step2-hint').classList.toggle('hidden', !showStep2Hint);
+
+  const explainEl = document.getElementById('explain-text');
+  const promptEl = document.getElementById('step1-prompt');
+  const sumTarget = p.a > 0 ? p.b : -p.b;
+  const prodTarget = p.a * p.c;
+
+  if (p.a === 1) {
+    explainEl.innerHTML =
+      `این معادله را با <b>اتحاد جمله مشترک</b> تجزیه می‌کنیم.<br>
+       برای این کار دو پرانتز قرار می‌دهیم و جمله مشترک آن‌ها یعنی <b>x</b> را می‌نویسیم:`;
+    promptEl.innerHTML =
+      `حالا در جاهای خالی باید دو عدد بنویسیم که <b>ضربشان ${prodTarget}</b> و <b>جمعشان ${sumTarget}</b> باشد.`;
+    explainEl.classList.toggle('hidden', !explained);
+    promptEl.classList.toggle('hidden', !explained);
+  } else {
+    const multLine = formatMultiplyLine(p);
+    const rewriteLine = formatRewriteLine(p);
+
+    if (explained) {
+      explainEl.innerHTML =
+        `برای تجزیه، ابتدا دو طرف معادله را در عدد <b>${p.a}</b> ضرب می‌کنیم:
+         <div class="math-line">${multLine}</div>
+         با بازنویسی، جمله مشترک مشخص می‌شود:
+         <div class="math-line">${rewriteLine}</div>
+         پس مشخص شد جمله مشترک <b>${common}</b> است. پس داریم:`;
+    } else {
+      explainEl.innerHTML =
+        `<div class="math-line">${multLine}</div>
+         <div class="math-line">${rewriteLine}</div>`;
+    }
+    explainEl.classList.remove('hidden');
+    promptEl.classList.add('hidden');
+  }
+
+  const row1 = document.getElementById('row-1');
+  const row2 = document.getElementById('row-2');
+  row1.className = 'sub-row';
+  row2.className = 'sub-row locked';
+  const s1 = document.getElementById('solve-input-1');
+  const s2 = document.getElementById('solve-input-2');
+  s1.value = ''; s2.value = '';
+  s1.className = 'solve-input';
+  s2.className = 'solve-input';
+  s1.disabled = false; s2.disabled = true;
+  document.getElementById('check2').disabled = false;
+  document.getElementById('hint2').disabled = false;
+  clearFeedback(document.getElementById('feedback2'));
+  document.getElementById('factored').innerHTML = '';
+  document.getElementById('eq-1').textContent = '';
+  document.getElementById('eq-2').textContent = '';
+
+  activeInput = null;
+  setActiveInput(f1);
+}
+
+// ---------- بارگذاری مسئله ----------
+function loadProblem(index) {
+  const p = problems[index];
+
+  step1Locked = false;
+  factorValues = [null, null];
+  solveStage = 0;
+  activeInput = null;
+  expectedRoots = [0, 0];
+  rootDisplay = ['', ''];
+  reorderSolved = false;
+
+  document.getElementById('progress-text').textContent =
+    `سوال ${toPersian(index + 1)} از ${toPersian(problems.length)}`;
+  document.getElementById('progress-fill').style.width =
+    `${(index / problems.length) * 100}%`;
+
+  document.getElementById('next-btn').classList.add('hidden');
+
+  ['reorder-mode', 'step1', 'step2', 'final-mode'].forEach(id => {
+    document.getElementById(id).classList.add('hidden');
+  });
+  document.getElementById('keypad').classList.add('hidden');
+
+  if (p.unordered) {
+    document.getElementById('equation').textContent = p.original;
+    document.getElementById('reorder-mode').classList.remove('hidden');
+    renderReorder(p);
+    return;
+  }
+
+  document.getElementById('equation').textContent = formatEquation(p);
+  startSolvingUI(p);
+}
+
+// ---------- بررسی مرحله ۱ ----------
+function checkStep1() {
+  if (step1Locked) return;
+  const p = problems[currentIndex];
+  const f1 = document.getElementById('factor-input-1');
+  const f2 = document.getElementById('factor-input-2');
+  const v1 = parseNumber(f1.value);
+  const v2 = parseNumber(f2.value);
+
+  if (isNaN(v1) || isNaN(v2)) {
+    showFeedback(document.getElementById('feedback1'), 'hint',
+      'لطفاً هر دو عدد را در مربع‌ها وارد کنید (برای منفی از دکمه ± و برای کسر از / استفاده کنید).');
+    return;
+  }
+
+  const prodTarget = p.a * p.c;
+  const sumTarget = p.a > 0 ? p.b : -p.b;
+  const correct = (approx(v1, p.m) && approx(v2, p.n)) ||
+                  (approx(v1, p.n) && approx(v2, p.m));
+
+  if (correct) {
+    step1Locked = true;
+    factorValues = [v1, v2];
+    document.querySelectorAll('.active-input').forEach(x => x.classList.remove('active-input'));
+    activeInput = null;
+
+    f1.disabled = true;
+    f2.disabled = true;
+    document.getElementById('check1').disabled = true;
+    document.getElementById('hint1').disabled = true;
+
+    f1.classList.add('correct');
+    f2.classList.add('correct');
+
+    showFeedback(document.getElementById('feedback1'), 'success',
+      `آفرین! ✅<br>
+       ${wrapNeg(p.m)} × ${wrapNeg(p.n)} = ${prodTarget}<br>
+       ${wrapNeg(p.m)} + ${wrapNeg(p.n)} = ${sumTarget}`);
+
+    setTimeout(() => {
+      f1.classList.add('square-faded');
+      f2.classList.add('square-faded');
+    }, 60);
+
+    const token = currentIndex;
+    setTimeout(() => {
+      if (currentIndex === token) goToStep2();
+    }, 1700);
+  } else {
+    const prod = v1 * v2;
+    const sum = v1 + v2;
+    let msg = '❌ دوباره تلاش کنید.<br>';
+    if (!approx(prod, prodTarget)) {
+      msg += `حاصل‌ضرب دو عدد شما ${prod} شد، باید ${prodTarget} باشد.<br>`;
+    }
+    if (!approx(sum, sumTarget)) {
+      msg += `جمع دو عدد شما ${sum} شد، باید ${sumTarget} باشد.`;
+    }
+    f1.classList.add('wrong');
+    f2.classList.add('wrong');
+    showFeedback(document.getElementById('feedback1'), 'error', msg);
+    setTimeout(() => {
+      f1.classList.remove('wrong');
+      f2.classList.remove('wrong');
+    }, 900);
+  }
+}
+
+// ---------- بررسی فقط جواب نهایی ----------
+function checkFinalOnly() {
+  const p = problems[currentIndex];
+  const r1El = document.getElementById('final-root-1');
+  const r2El = document.getElementById('final-root-2');
+  const fb = document.getElementById('feedback-final');
+
+  const v1 = parseNumber(r1El.value);
+  const v2 = parseNumber(r2El.value);
+
+  if (isNaN(v1) || isNaN(v2)) {
+    showFeedback(fb, 'hint',
+      'لطفاً هر دو جواب را وارد کنید (برای منفی از ± و برای کسر از / استفاده کنید).');
+    return;
+  }
+
+  const r1 = expectedRoots[0];
+  const r2 = expectedRoots[1];
+
+  const correct =
+    (approx(v1, r1) && approx(v2, r2)) ||
+    (approx(v1, r2) && approx(v2, r1));
+
+  if (correct) {
+    r1El.disabled = true;
+    r2El.disabled = true;
+    r1El.classList.remove('active-input');
+    r2El.classList.remove('active-input');
+    r1El.classList.add('correct');
+    r2El.classList.add('correct');
+    activeInput = null;
+
+    document.getElementById('check-final').disabled = true;
+    document.getElementById('keypad').classList.add('hidden');
+
+    showFeedback(fb, 'success',
+      `عالی! ✅<br>جواب‌های معادله: <b>${rootDisplay[0]}</b> و <b>${rootDisplay[1]}</b>`);
+
+    score += 10;
+    document.getElementById('score-text').textContent =
+      `امتیاز: ${toPersian(score)}`;
+
+    solvedHistory.push({
+      equation: formatEquation(p),
+      rootTexts: [rootDisplay[0], rootDisplay[1]]
+    });
+
+    const token = currentIndex;
+    setTimeout(() => {
+      if (currentIndex === token) {
+        document.getElementById('next-btn').classList.remove('hidden');
+      }
+    }, 1000);
+  } else {
+    showFeedback(fb, 'error', '❌ دوباره تلاش کن!');
+    r1El.classList.add('wrong');
+    r2El.classList.add('wrong');
+    setTimeout(() => {
+      r1El.classList.remove('wrong');
+      r2El.classList.remove('wrong');
+    }, 900);
+  }
+}
+
+// ---------- مرحله ۲: حل به نوبت ----------
+function goToStep2() {
+  const p = problems[currentIndex];
+  const v1 = factorValues[0] ?? p.m;
+  const v2 = factorValues[1] ?? p.n;
+  const A = getCommonCoeff(p.a);
+
+  document.getElementById('step1').classList.add('hidden');
+  document.getElementById('step2').classList.remove('hidden');
+
+  document.getElementById('factored').innerHTML = getFactoredBase(p, v1, v2);
+
+  expectedRoots = [-v1 / A, -v2 / A];
+  rootDisplay = [
+    `x = ${formatFraction(-v1, A)}`,
+    `x = ${formatFraction(-v2, A)}`
+  ];
+
+  document.getElementById('eq-1').textContent = formatEquationForFactorValue(p.a, v1);
+  document.getElementById('eq-2').textContent = formatEquationForFactorValue(p.a, v2);
+
+  const row1 = document.getElementById('row-1');
+  const row2 = document.getElementById('row-2');
+  row1.className = 'sub-row';
+  row2.className = 'sub-row locked';
+
+  const s1 = document.getElementById('solve-input-1');
+  const s2 = document.getElementById('solve-input-2');
+  s1.value = ''; s2.value = '';
+  s1.className = 'solve-input';
+  s2.className = 'solve-input';
+  s1.disabled = false;
+  s2.disabled = true;
+
+  document.getElementById('check2').disabled = false;
+  document.getElementById('hint2').disabled = false;
+  clearFeedback(document.getElementById('feedback2'));
+
+  solveStage = 0;
+  activeInput = null;
+  setActiveInput(s1);
+}
+
+function checkStep2() {
+  if (solveStage > 1) return;
+
+  const p = problems[currentIndex];
+  const expected = expectedRoots[solveStage];
+  const inputEl = solveStage === 0
+    ? document.getElementById('solve-input-1')
+    : document.getElementById('solve-input-2');
+  const val = parseNumber(inputEl.value);
+
+  if (isNaN(val)) {
+    showFeedback(document.getElementById('feedback2'), 'hint',
+      'لطفاً جواب را وارد کنید (برای منفی از ± و برای کسر از / استفاده کنید).');
+    return;
+  }
+
+  if (approx(val, expected)) {
+    inputEl.classList.remove('active-input');
+    inputEl.classList.add('correct');
+    inputEl.disabled = true;
+    activeInput = null;
+
+    const row = solveStage === 0
+      ? document.getElementById('row-1')
+      : document.getElementById('row-2');
+    row.classList.add('done');
+
+    if (solveStage === 0) {
+      showFeedback(document.getElementById('feedback2'), 'success',
+        `✅ درست است: <b>${rootDisplay[0]}</b>. حالا پرانتز دوم را حل کنید.`);
+
+      const row2 = document.getElementById('row-2');
+      row2.classList.remove('locked');
+      const s2 = document.getElementById('solve-input-2');
+      s2.disabled = false;
+
+      solveStage = 1;
+      const token = currentIndex;
+      setTimeout(() => {
+        if (currentIndex !== token) return;
+        clearFeedback(document.getElementById('feedback2'));
+        if (!s2.disabled && currentIndex === token) setActiveInput(s2);
+      }, 900);
+    } else {
+      const v1 = factorValues[0] ?? p.m;
+      const v2 = factorValues[1] ?? p.n;
+
+      solvedHistory.push({
+        equation: formatEquation(p),
+        rootTexts: [rootDisplay[0], rootDisplay[1]]
+      });
+
+      document.getElementById('factored').innerHTML =
+        `${getFactoredBase(p, v1, v2)}<br>
+         <span style="font-size:16px;color:#4f46e5;font-weight:700;">
+           ${rootDisplay[0]} و ${rootDisplay[1]}
+         </span>`;
+
+      showFeedback(document.getElementById('feedback2'), 'success',
+        `عالی! ✅<br>جواب‌های معادله: <b>${rootDisplay[0]}</b> و <b>${rootDisplay[1]}</b>`);
+
+      score += 10;
+      document.getElementById('score-text').textContent =
+        `امتیاز: ${toPersian(score)}`;
+
+      document.getElementById('check2').disabled = true;
+      document.getElementById('hint2').disabled = true;
+      solveStage = 2;
+
+      document.getElementById('keypad').classList.add('hidden');
+      const token = currentIndex;
+      setTimeout(() => {
+        if (currentIndex === token) {
+          document.getElementById('next-btn').classList.remove('hidden');
+        }
+      }, 1200);
+    }
+  } else {
+    inputEl.classList.add('wrong');
+    let msg = '❌ درست نیست.<br>';
+
+    if (approx(Math.abs(val), Math.abs(expected))) {
+      msg += 'علامت جواب را بررسی کنید؛ هنگام بردن عدد به طرف دیگر تساوی، علامتش عوض می‌شود.';
+    } else {
+      const v = factorValues[solveStage] ?? (solveStage === 0 ? p.m : p.n);
+      const eqText = formatEquationForFactorValue(p.a, v);
+      const A = getCommonCoeff(p.a);
+      if (A === 1) {
+        msg += `معادله ${eqText} را حل کنید: عدد ثابت را با تغییر علامت به طرف دیگر ببرید.`;
+      } else {
+        msg += `معادله ${eqText} را حل کنید: عدد ثابت را به طرف دیگر ببرید و دو طرف را بر ${A} تقسیم کنید.`;
+      }
+    }
+
+    showFeedback(document.getElementById('feedback2'), 'error', msg);
+    setTimeout(() => inputEl.classList.remove('wrong'), 900);
+  }
+}
+
+function showHint1() {
+  const p = problems[currentIndex];
+  const prodTarget = p.a * p.c;
+  const sumTarget = p.a > 0 ? p.b : -p.b;
+  const absProd = Math.abs(prodTarget);
+  const pairs = [];
+
+  for (let i = 1; i <= absProd; i++) {
+    if (absProd % i === 0) {
+      const j = absProd / i;
+      if (i <= j) {
+        if (prodTarget > 0) {
+          pairs.push([i, j]);
+          pairs.push([-i, -j]);
+        } else {
+          pairs.push([i, -j]);
+          pairs.push([-i, j]);
+        }
+      }
+    }
+  }
+
+  const pairStr = pairs.map(([a, b]) => `(${a}، ${b})`).join(' یا ');
+  showFeedback(document.getElementById('feedback1'), 'hint',
+    `راهنما: جفت‌عددهایی که حاصل‌ضربشان ${prodTarget} می‌شود:<br>
+     ${pairStr}<br>
+     حالا ببینید کدام جفت جمعش ${sumTarget} می‌شود.`);
+}
+
+function showHint2() {
+  if (solveStage > 1) return;
+  const p = problems[currentIndex];
+  const v = factorValues[solveStage] ?? (solveStage === 0 ? p.m : p.n);
+  const eq = formatEquationForFactorValue(p.a, v);
+  const A = getCommonCoeff(p.a);
+
+  if (A === 1) {
+    showFeedback(document.getElementById('feedback2'), 'hint',
+      `راهنما: ${eq} ⇒ اگر عدد ثابت را با تغییر علامت به طرف دیگر تساوی ببرید، آنگاه <b>${rootDisplay[solveStage]}</b> می‌شود.`);
+  } else {
+    showFeedback(document.getElementById('feedback2'), 'hint',
+      `راهنما: ${eq} ⇒ <b>${rootDisplay[solveStage]}</b>`);
+  }
+}
+
+function nextProblem() {
+  currentIndex++;
+  if (currentIndex >= problems.length) {
+    showEndScreen();
+    return;
+  }
+  loadProblem(currentIndex);
+}
+
+function showEndScreen() {
+  const app = document.querySelector('.app');
+  const historyHtml = solvedHistory.map(item => `
+    <div style="display:flex;justify-content:space-between;align-items:center;
+                padding:8px 12px;background:#f9fafb;border-radius:10px;
+                margin-bottom:6px;direction:ltr;font-size:14px;">
+      <span style="font-weight:700;color:#1f2937;">${item.equation}</span>
+      <span style="font-weight:700;color:#10b981;">
+        ${item.rootTexts.join(' , ')}
+      </span>
+    </div>
+  `).join('');
+
+  app.innerHTML = `
+    <div style="text-align:center;padding:16px 0;">
+      <div style="font-size:60px;margin-bottom:12px;">🎉</div>
+      <h2 style="margin-bottom:10px;color:#1f2937;">تبریک!</h2>
+      <p style="margin-bottom:16px;color:#6b7280;line-height:1.8;">
+        شما همه ${toPersian(problems.length)} سوال را با موفقیت حل کردید.
+      </p>
+      <div style="background:#eef2ff;border-radius:16px;padding:16px;margin-bottom:18px;">
+        <div style="font-size:14px;color:#6b7280;margin-bottom:6px;">امتیاز نهایی</div>
+        <div style="font-size:34px;font-weight:700;color:#6366f1;">${toPersian(score)}</div>
+      </div>
+      <div style="text-align:right;margin-bottom:18px;">
+        <div style="font-size:14px;font-weight:600;color:#374151;margin-bottom:8px;text-align:center;">
+          جواب‌های شما:
+        </div>
+        ${historyHtml}
+      </div>
+      <button class="btn btn-primary" onclick="location.reload()">شروع دوباره</button>
+    </div>
+  `;
+}
+
+['factor-input-1', 'factor-input-2', 'solve-input-1', 'solve-input-2',
+ 'final-root-1', 'final-root-2'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('click', () => {
+    if (!el.disabled) setActiveInput(el);
+  });
+});
+
+function canAppendDigit(v) {
+  const digits = v.replace(/[^0-9]/g, '');
+  if (digits.length >= 4) return false;
+  if (v.includes('/')) {
+    const parts = v.split('/');
+    if ((parts[1] || '').length >= 2) return false;
+  }
+  return true;
+}
+
+document.querySelectorAll('#keypad .key[data-val]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (!activeInput || activeInput.disabled) return;
+    let v = activeInput.value;
+    if (!canAppendDigit(v)) return;
+
+    if (v === '') {
+      activeInput.value = '+' + btn.dataset.val;
+    } else {
+      activeInput.value = v + btn.dataset.val;
+    }
+  });
+});
+
+document.getElementById('key-sign').addEventListener('click', () => {
+  if (!activeInput || activeInput.disabled) return;
+  let v = activeInput.value;
+  if (v === '') {
+    activeInput.value = '-';
+    return;
+  }
+  if (v.startsWith('+')) {
+    activeInput.value = '-' + v.slice(1);
+  } else if (v.startsWith('-')) {
+    activeInput.value = '+' + v.slice(1);
+  } else {
+    activeInput.value = '-' + v;
+  }
+});
+
+document.getElementById('key-frac').addEventListener('click', () => {
+  if (!activeInput || activeInput.disabled) return;
+  let v = activeInput.value;
+  if (v.includes('/')) return;
+  if (!/[0-9]/.test(v)) return;
+  activeInput.value = v + '/';
+});
+
+document.getElementById('key-back').addEventListener('click', () => {
+  if (!activeInput || activeInput.disabled) return;
+  let v = activeInput.value.slice(0, -1);
+  if (v === '+' || v === '-' || v === '') v = '';
+  activeInput.value = v;
+});
+
+document.getElementById('check-final').addEventListener('click', checkFinalOnly);
+document.getElementById('check1').addEventListener('click', checkStep1);
+document.getElementById('hint1').addEventListener('click', showHint1);
+document.getElementById('check2').addEventListener('click', checkStep2);
+document.getElementById('hint2').addEventListener('click', showHint2);
+document.getElementById('next-btn').addEventListener('click', nextProblem);
+
+loadProblem(0);
+</script>
+</body>
+</html>
